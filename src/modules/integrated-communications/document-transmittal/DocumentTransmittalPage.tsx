@@ -19,6 +19,7 @@ import { DocumentTransmittalFilterProvider } from "./context/DocumentTransmittal
 function DocumentTransmittalContent({ currentUser }: { currentUser?: { name: string; email: string } }) {
     const {
         transmittals,
+        sentTransmittals,
         isLoading,
         error,
         refresh,
@@ -102,6 +103,21 @@ function DocumentTransmittalContent({ currentUser }: { currentUser?: { name: str
                 emptyTitle="No transmittals found"
                 emptyDescription="No transmittals match your current filter criteria."
             />
+
+            <section className="space-y-3">
+                <div>
+                    <h2 className="text-lg font-semibold tracking-tight text-foreground">Sent Documents</h2>
+                    <p className="text-sm text-muted-foreground">Documents you sent to other users.</p>
+                </div>
+                <DataTable
+                    columns={columns}
+                    data={sentTransmittals}
+                    isLoading={isLoading}
+                    searchKey="documentTransmittalNo"
+                    emptyTitle="No sent documents found"
+                    emptyDescription="You have not sent any documents matching the current filters."
+                />
+            </section>
 
             {/* Detail Modal */}
             <TransmittalDetailModal

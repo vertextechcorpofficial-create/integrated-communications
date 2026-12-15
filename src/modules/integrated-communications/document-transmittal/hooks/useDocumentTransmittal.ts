@@ -18,6 +18,7 @@ import { useDocumentTransmittalFilter } from "../context/DocumentTransmittalFilt
 export const useDocumentTransmittal = () => {
     // List State
     const [transmittals, setTransmittals] = useState<DocumentTransmittalListItem[]>([]);
+    const [sentTransmittals, setSentTransmittals] = useState<DocumentTransmittalListItem[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [allUsers, setAllUsers] = useState<{ label: string; value: string }[]>([]);
@@ -50,26 +51,40 @@ export const useDocumentTransmittal = () => {
         setIsLoading(true);
         setError(null);
         try {
-            const params = new URLSearchParams();
-            if (senderId) params.append("senderId", senderId);
-            if (receiverId) params.append("receiverId", receiverId);
-            
-            // Handle multiple statuses
-            if (status && status.length > 0) {
-                status.forEach(s => params.append("status", s));
+            const buildParams = (direction: "received" | "sent") => {
+                const params = new URLSearchParams({ direction });
+                if (direction === "received" && senderId) params.append("senderId", senderId);
+                if (receiverId) params.append("receiverId", receiverId);
+
+                if (status && status.length > 0) {
+                    status.forEach(s => params.append("status", s));
+                }
+
+                if (dateRange?.from) params.append("dateFrom", dateRange.from.toISOString());
+                if (dateRange?.to) params.append("dateTo", dateRange.to.toISOString());
+                return params;
+            };
+
+            const [receivedResponse, sentResponse] = await Promise.all([
+                fetch(`/api/ic/document-transmittal?${buildParams("received").toString()}`),
+                fetch(`/api/ic/document-transmittal?${buildParams("sent").toString()}`),
+            ]);
+            const [receivedResult, sentResult] = await Promise.all([
+                receivedResponse.json(),
+                sentResponse.json(),
+            ]);
+
+            if (!receivedResponse.ok || !receivedResult.success) {
+                setError(receivedResult.message || "Failed to load received transmittals");
+                return;
+            }
+            if (!sentResponse.ok || !sentResult.success) {
+                setError(sentResult.message || "Failed to load sent transmittals");
+                return;
             }
 
-            if (dateRange?.from) params.append("dateFrom", dateRange.from.toISOString());
-            if (dateRange?.to) params.append("dateTo", dateRange.to.toISOString());
-
-            const response = await fetch(`/api/ic/document-transmittal?${params.toString()}`);
-            const result = await response.json();
-
-            if (response.ok && result.success) {
-                setTransmittals(result.data);
-            } else {
-                setError(result.message || "Failed to load transmittals");
-            }
+            setTransmittals(receivedResult.data);
+            setSentTransmittals(sentResult.data);
         } catch (err) {
             console.error("[useDocumentTransmittal] List fetch error:", err);
             setError("A network error occurred while loading the list.");
@@ -224,6 +239,7 @@ export const useDocumentTransmittal = () => {
     return {
         // List
         transmittals,
+        sentTransmittals,
         isLoading,
         error,
         refresh,
