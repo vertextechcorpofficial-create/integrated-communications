@@ -29,10 +29,12 @@ export async function GET(req: NextRequest) {
         const payload = decodeJwtPayload(token);
         const userId = payload?.sub ? parseInt(payload.sub) : undefined;
 
-        // Parse Filters from Query
+        const direction = searchParams.get("direction") === "sent" ? "sent" : "received";
+
+        // Parse filters while keeping the logged-in user as the relevant party.
         const filters = {
-            receiverId: userId,
-            senderId: searchParams.get("senderId"),
+            receiverId: direction === "received" ? userId : undefined,
+            senderId: direction === "sent" ? userId?.toString() : searchParams.get("senderId"),
             selectedReceiverId: searchParams.get("receiverId"),
             status: searchParams.getAll("status") as TransmittalStatus[],
             dateFrom: searchParams.get("dateFrom"),
